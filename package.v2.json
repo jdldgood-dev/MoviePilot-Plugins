@@ -3,13 +3,14 @@
         "name": "网盘订阅助手 Plus",
         "description": "网盘订阅助手社区冻结版：修复 CF 质询误判、seedhub 接入外部求解服务、锁定依赖版本。基于 odomu 上游 1.7.13，不改功能，仅打补丁，版本冻结不再跟随上游。",
         "labels": "自动,订阅,网盘,转存,搜索,通知,刮削,签到,电驴,磁力,115,夸克,UC,百度",
-        "version": "1.7.14",
+        "version": "1.7.15",
         "icon": "https://raw.githubusercontent.com/jdldgood-dev/MoviePilot-Plugins/main/icons/cloud.png",
         "author": "odomu / 社区修补",
         "level": 1,
         "release": true,
         "system_version": ">=2.14.6",
         "history": {
+            "v1.7.15": "修复前端界面仍硬编码旧插件名导致卡片内所有接口 404 的问题：dist 内 17 处 CloudSubscribe 字面量更正为 CloudSubscribePlus（页面数据、订阅历史、运行状态、二维码、目录选择、离线任务等）",
             "v1.7.14": "社区冻结版首版：①修复 is_cloudflare_challenge 把 cdn-cgi/challenge-platform 当强特征导致正常页面被误判为质询页；②seedhub 改用外部求解服务，与 uindex 一致；③锁定 p115client<0.0.9.7 与 python-concurrenttools<0.1.9，避免重装后 115 功能不可用"
         }
     }

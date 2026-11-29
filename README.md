@@ -6,7 +6,7 @@
 
 - 原作者：**odomu**　上游仓库：<https://github.com/odomu/MoviePilot-Plugins>
 - 基于上游 `1.7.13`（main @ `d0189698`）源码
-- 版本**冻结**在 `1.7.14`，不跟随上游更新
+- 版本**冻结**在 `1.7.15`，不跟随上游更新
 
 ## 为什么有这个仓库
 
@@ -31,6 +31,12 @@
 `requirements.txt` 只写 `p115client>=0.0.9.6.5.1`。pip 会装到当前最新 **0.0.9.7.8.3**，而 0.0.9.7.3 起的版本在 MoviePilot 官方镜像里**全部**无法导入（`type.py` 与 `const.py` 循环 import），表现为「插件在、115 突然不可用」。同时 `python-concurrenttools` 0.1.9 把 `threadpool_map` 改名为 `thread_conmap`，与可用版本不兼容。
 
 修补：`p115client>=0.0.9.6.5.1,<0.0.9.7`、`python-concurrenttools>=0.1.8,<0.1.9`。
+
+### 4. 前端仍硬编码旧插件名（1.7.15 修复）
+
+1.7.14 只改了后端 8 处标识，但已构建的 `dist/assets/*.js` 里仍有 **17 处** `CloudSubscribe` 字面量（`client.js` 的 `plugin/${id}/...` 路径拼接、各对话框的 `pluginId` 默认值、`__federation_expose_Page` 的数据源等）。结果是插件卡片打开后，页面仍向 `CloudSubscribe` 请求，而该插件已停用 → 所有接口 404，界面空白、右下角报 `not found`。
+
+修补：`dist` 内全部更正为 `CloudSubscribePlus`，版本升至 `1.7.15`。
 
 ## 与上游的差异（完整清单）
 
