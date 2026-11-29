@@ -3,13 +3,14 @@
     "name": "网盘订阅助手 Plus",
     "description": "网盘订阅助手社区冻结版：修复 CF 质询误判、seedhub 接入外部求解服务、锁定依赖版本。基于 odomu 上游 1.7.13，不改功能，仅打补丁，版本冻结不再跟随上游。",
     "labels": "自动,订阅,网盘,转存,搜索,通知,刮削,签到,电驴,磁力,115,夸克,UC,百度",
-    "version": "1.7.16",
+    "version": "1.7.17",
     "icon": "https://raw.githubusercontent.com/jdldgood-dev/MoviePilot-Plugins/main/icons/cloud.png",
     "author": "odomu / 社区修补",
     "level": 1,
     "release": true,
     "system_version": ">=2.14.6",
     "history": {
+      "v1.7.17": "动画类型判定重构：seedhub 站内「动漫」类目同时收纳动画电影与动画剧集（如「鬼灭之刃 无限列车篇」TV 版 2021 与「剧场版 无限列车篇」2020 同为「动漫」），仅放开类型门会把同名剧场版与 TV 版混在一起。本版改为两层判别：①作品级——标题含「剧场版/劇場版/映画/第N章」判为电影，含 Sxx/第N季判为剧集，命中即覆盖站内标签；②资源级——电影剔除「全N集/SxxExx/第N集/[01-12]」等剧集包，剧集反向过滤。豆瓣精确命中不受类型门限制。",
       "v1.7.16": "修复 seedhub 动画电影/动画剧集搜不到的问题：_type_matches 原先只认「电影/movie」与「剧集/电视剧/tv/series」，而 SeedHub 把动画统一归类为「动漫」（少数入口为「动画」），导致所有动画作品在对应媒体类型下被类型门直接过滤，即使片名与年份完全一致也返回 0 结果。典型：寻梦环游记(Coco, 2017, 豆瓣20495023) 站内标注「动漫」，电影模式恒为 0 条；现已可正常返回磁力结果。真人影视与纪录片判定不变。",
       "v1.7.15": "修复前端界面仍硬编码旧插件名导致卡片内所有接口 404 的问题：dist 内 17 处 CloudSubscribe 字面量更正为 CloudSubscribePlus（页面数据、订阅历史、运行状态、二维码、目录选择、离线任务等）",
       "v1.7.14": "社区冻结版首版：①修复 is_cloudflare_challenge 把 cdn-cgi/challenge-platform 当强特征导致正常页面被误判为质询页；②seedhub 改用外部求解服务，与 uindex 一致；③锁定 p115client<0.0.9.7 与 python-concurrenttools<0.1.9，避免重装后 115 功能不可用"
