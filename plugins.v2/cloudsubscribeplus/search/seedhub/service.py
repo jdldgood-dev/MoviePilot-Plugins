@@ -41,9 +41,15 @@ class SeedHubSearchService:
         text = str(value or "").strip().casefold()
         if not text:
             return False
+        # SeedHub 把动画电影与动画剧集统一标为「动漫」（少数入口标「动画」）。
+        # 只认「电影/剧集」会让所有动画作品在对应模式下被过滤掉，
+        # 典型：寻梦环游记(Coco) 标为「动漫」→ 电影模式永远 0 结果。
         if media_type == "tv":
-            return any(marker in text for marker in ("剧集", "电视剧", "tv", "series"))
-        return any(marker in text for marker in ("电影", "movie"))
+            return any(
+                marker in text
+                for marker in ("剧集", "电视剧", "tv", "series", "动漫", "动画")
+            )
+        return any(marker in text for marker in ("电影", "movie", "动漫", "动画"))
 
     @classmethod
     def _select_candidate(
