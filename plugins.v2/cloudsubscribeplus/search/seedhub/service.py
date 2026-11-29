@@ -18,6 +18,23 @@ from ..types import resource_type_from_url
 from ...core.search import SearchQuery
 
 
+# 站内「动漫」类目同时收纳动画电影与动画剧集，标签不可作为类型依据；
+# 以下特征从标题形态判断作品级类型，命中即覆盖标签。
+_ANIME_FILM_TITLE_RE = re.compile(
+    r"(?i)剧场版|劇場版|映画|电影版|電影版|剧场|劇場|"
+    r"第?\s*[一二三四五六七八九十\d]+\s*章"
+)
+# 剧集形态的资源条目：合集包 / 全 N 集 / SxxExx / 第 N 集 / [01-12] 区间
+# 注意：不把裸「合集」当剧集特征——动画电影合集包同样是「合集」。
+_SERIES_ENTRY_RE = re.compile(
+    r"(?i)全\s*\d+\s*[集话話]|S\d{1,2}\s*E\d{1,3}|"
+    r"第\s*\d+\s*[集话話]|\[\s*\d{1,4}\s*[-~～]\s*\d{1,4}\s*\]|"
+    r"\b\d{1,2}\s*-\s*\d{1,3}\s*(?:[集话話]|END|Fin)\b"
+)
+# 单片形态的明显特征
+_MOVIE_ENTRY_RE = re.compile(r"(?i)\b(?:19|20)\d{2}\b.*(?:BluRay|WEB-DL|REMUX|UHD|HDR)")
+
+
 class SeedHubSearchService:
     def __init__(self, client: SeedHubClient, result_limit: int):
         self._client = client
@@ -51,6 +68,42 @@ class SeedHubSearchService:
             )
         return any(marker in text for marker in ("电影", "movie", "动漫", "动画"))
 
+    @staticmethod
+    def _title_kind(candidate_titles: Iterable[object]) -> Optional[str]:
+        """从标题形态判断作品级类型；无法判断时返回 None。"""
+        for value in candidate_titles:
+            text = str(value or "").strip()
+            if not text:
+                continue
+            if _ANIME_FILM_TITLE_RE.search(text):
+                return "movie"
+            if extract_season(text):
+                return "tv"
+        return None
+
+    @classmethod
+    def _filter_entries_by_type(
+            cls,
+            entries: List[Dict[str, str]],
+            media_type: str,
+            season: Optional[int],
+            resource_list_mode: bool,
+    ) -> List[Dict[str, str]]:
+        """按资源条目形态剔除与目标媒体类型明显不符的条目。"""
+        if media_type == "movie":
+            kept = [
+                item for item in entries
+                if not _SERIES_ENTRY_RE.search(str(item.get("title") or ""))
+            ]
+            # 全是合集包时保留原集合，避免过滤过头导致空结果
+            return kept or entries
+        if not resource_list_mode and season:
+            return [
+                item for item in entries
+                if extract_season(item.get("title")) in (None, season)
+            ]
+        return entries
+
     @classmethod
     def _select_candidate(
             cls,
@@ -65,14 +118,21 @@ class SeedHubSearchService:
         best_id_match = None
         best_title_match = None
         for index, candidate in enumerate(candidates):
-            if not cls._type_matches(candidate.get("media_type"), media_type):
-                continue
             candidate_titles = [candidate.get("title"), candidate.get("anchor_title")]
             exact_douban = bool(
                 expected_douban_id
                 and str(candidate.get("douban_id") or "").strip()
                 == expected_douban_id
             )
+            if not exact_douban:
+                title_kind = cls._title_kind(candidate_titles)
+                if title_kind:
+                    if title_kind != media_type:
+                        continue
+                elif not cls._type_matches(
+                        candidate.get("media_type"), media_type
+                ):
+                    continue
             matched_title = any(
                 title_matches(value, expected_titles) for value in candidate_titles
             )
@@ -233,11 +293,9 @@ class SeedHubSearchService:
         )
         movie_id = selected["movie_id"]
         entries = self._client.detail_entries(movie_id)
-        if not resource_list_mode and media_type == "tv" and season:
-            entries = [
-                item for item in entries
-                if extract_season(item.get("title")) in (None, season)
-            ]
+        entries = self._filter_entries_by_type(
+            entries, media_type, season, resource_list_mode
+        )
         normalized_limit = max(1, min(int(limit or 20), 80))
         results = (
             self._pending_entries(movie_id, entries, normalized_limit)
